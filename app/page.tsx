@@ -4,6 +4,8 @@ import {modes,gear,powers,bosses,targets,type Room} from '../engine'
 import QRCode from 'qrcode'
 import Prism from './Prism'
 import {useTilt} from './useTilt'
+import {useCamera} from './useCamera'
+import {InviteScanner} from './InviteScanner'
 type Session={code:string,id:string,state:Room,time:number}
 export default function Game(){
  const [session,set]=useState<Session|null>(null)
@@ -11,11 +13,13 @@ export default function Game(){
  const [device,equip]=useState(0),[power,select]=useState(0),[duration,clock]=useState(60)
  const [now,tick]=useState(0),[image,qr]=useState(''),[sound,mute]=useState(true),[best,record]=useState(0)
  const [camera,show]=useState(false),[connected,status]=useState(false)
- const video=useRef<HTMLVideoElement>(null),audio=useRef<AudioContext|null>(null)
+ const audio=useRef<AudioContext|null>(null)
+ const [scanning,scan]=useState(false),[resolution,setResolution]=useState(720)
  const offset=useRef(0),seq=useRef(0),current=useRef<Session|null>(null)
  const sendRef=useRef<typeof send | null>(null)
  const [latency,setLatency]=useState<number|null>(null)
  const r=session?.state,p=r?.players.find(v=>v.id===session?.id)
+ const feed=useCamera(camera&&!!r?.start&&!r.end,resolution)
  const host=r?.host===session?.id
  const [sensitivity,setSensitivity]=useState(1)
  const tilt=useTilt(!!r?.start&&!r.end,sensitivity)
@@ -96,14 +100,6 @@ export default function Game(){
  show(false);tone(880)
  if(r.mode===3&&p.score>best){localStorage.best=String(p.score);record(p.score)}
  },[r?.end])
- useEffect(()=>{
- if(!camera||!r?.start||r.end)return
- let alive=true,stream:MediaStream|undefined
- navigator.mediaDevices?.getUserMedia({video:{facingMode:'environment'},audio:false}).then(s=>{
- stream=s;if(alive&&video.current)video.current.srcObject=s;else s.getTracks().forEach(t=>t.stop())
- }).catch(()=>{show(false);say('Camera unavailable. Tap targets in the virtual arena.')})
- return ()=>{alive=false;stream?.getTracks().forEach(t=>t.stop())}
- },[camera,r?.start,r?.end])
  const remaining=r?Math.max(0,Math.ceil((r.start+r.duration*1000-now)/1000)):0
  const sorted=r?[...r.players].sort((a,b)=>b.score-a.score):[]
  return <main>
@@ -120,6 +116,7 @@ export default function Game(){
  <label>Time<select value={duration} onChange={e=>clock(+e.target.value)}>{[30,60,120,180].map(n=><option key={n} value={n}>{n} seconds</option>)}</select></label>
  <button className="go" onClick={()=>send('create')}>{mode===3?'Start solo challenge':'Create private room'}</button>
  <div className="row"><input aria-label="Invitation code" placeholder="Room code" value={code} maxLength={6} onChange={e=>enter(e.target.value.toUpperCase())}/><button disabled={code.length!==6} onClick={()=>send('join')}>Join room</button></div>
+ {!scanning?<button onClick={()=>scan(true)}>Scan invitation</button>:<InviteScanner close={()=>scan(false)} accept={code=>{enter(code);scan(false)}}/>}
  <p>Solo best · {best} points</p></section>:p&&session?<>
  <div className="row"><h2>{modes[r.mode]}</h2><small>{connected?'Live':'Syncing'} · {session.code}{latency===null?'':' · '+latency+' ms'}</small></div>
  {!r.start?<section>
@@ -129,6 +126,7 @@ export default function Game(){
  {r.mode!==0&&<button onClick={()=>send('team')}>Switch team</button>}</>}
  <p>Stay still in a clear area. Tap virtual {r.mode===2?'nodes once per four seconds':r.mode===3?'crystals to build a combo':'opposing emblems to tag them'}. Camera images stay on this device. No physical tracking.</p>
  <button onClick={()=>show(!camera)}>{camera?'Stop camera':'Enable camera overlay'}</button>
+ {camera&&<label>Camera resolution<select value={resolution} onChange={e=>setResolution(+e.target.value)}><option value={480}>480p</option><option value={720}>720p</option><option value={1080}>1080p</option></select></label>}
  <button onClick={tilt.toggle}>{tilt.active?'Disable motion':'Enable motion'}</button>
  <label>Motion sensitivity<input type="range" min=".5" max="2" step=".25" value={sensitivity} onChange={e=>setSensitivity(+e.target.value)}/></label>
  <small>Motion · {tilt.quality}</small>
@@ -138,13 +136,14 @@ export default function Game(){
  <button className="go" disabled={!p.ready} onClick={()=>send('rematch')}>{p.ready?'Vote rematch':'Vote recorded'}</button></section>:<>
  <div className="row"><strong>{remaining}s · {p.score} pts</strong>{r.mode===1||r.mode===2?r.teams.join(' / '):'Combo '+p.combo}<span>◈ {p.energy} · ♥ {p.hp}</span></div>
  <div className="field" onClick={()=>send('pulse')}>
- {camera&&<video ref={video} autoPlay muted playsInline/>}
+ {camera&&<video ref={feed.video} autoPlay muted playsInline/>}
  {now<r.start||now<p.until?<h1>{now<r.start?Math.min(3,Math.ceil((r.start-now)/1000)):'Restoring shield'}</h1>:targets(r,now).map(t=>{
  const v=r.players.find(a=>a.id===t.id)
  if(v&&(v.id===p.id||r.mode!==0&&v.team===p.team))return null
  return <button key={t.id} className="orb" style={{left:(t.x+tilt.aim.x)+'%',top:(t.y+tilt.aim.y)+'%',rotate:tilt.aim.roll+'rad',color:v?.team?'#ff9055':'#5affdf'}} onClick={e=>{e.stopPropagation();send('pulse',t.id,t.x,t.y)}}>{v?.name??(r.mode===2?'Relay':t.id)}</button>
  })}
  </div>
+ {camera&&feed.status!=='Camera active'&&<div className="row"><small>{feed.status}</small><button onClick={feed.restart}>Retry camera</button></div>}
  <div className="row"><button onClick={()=>send('switch')}>{gear[p.gear]} ⇄</button><button disabled={now<p.cool} onClick={()=>send('power')}>{powers[p.power]} {p.cool>now?Math.ceil((p.cool-now)/1000):''}</button></div>
  {tilt.active&&<><button onClick={tilt.recenter}>Recenter</button><small>{tilt.quality}</small></>}
  {r.mode===3&&<small>Wave {r.boss+1} · {bosses[r.boss%5]}</small>}</>}
