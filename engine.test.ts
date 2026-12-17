@@ -1,5 +1,17 @@
 import {it,expect} from 'vitest'
 import {command,room,act,targets} from './engine'
+it('persists expiry on a read heartbeat and preserves action sequence',()=>{
+ const state=room('host',command.parse({type:'create',seq:7,duration:30}),0)
+ state.start=1000
+ state.players[0].seen=30000
+ const heartbeat=command.parse({type:'sync',seq:100})
+ act(state,'host',heartbeat,31040)
+ expect(state.end).toBe(31000)
+ expect(state.rev).toBe(1)
+ expect(state.players[0].seq).toBe(7)
+ act(state,'host',heartbeat,32000)
+ expect(state.rev).toBe(1)
+})
 function cmd(type:string,seq:number,values={}){return command.parse({type,seq,...values})}
 it('admits ten evenly and rejects eleven',()=>{
  const r=room('a',cmd('create',1),0)

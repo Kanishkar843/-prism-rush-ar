@@ -49,7 +49,7 @@ export default function Game(){
  if(before&&!current.current)return
  accept(data)
  const elapsed=Date.now()-started
- offset.current=data.time-started-elapsed/2
+ offset.current=data.time-started-Math.round(elapsed/2)
  setLatency(elapsed)
  if(type==='create'||type==='join')localStorage.nickname=name
  }catch(e){say(e instanceof Error?e.message:'Connection interrupted')}
