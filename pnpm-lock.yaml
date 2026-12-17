@@ -16,7 +16,7 @@ importers:
         version: 1.41.1
       '@vercel/functions':
         specifier: ^3.10.0
-        version: 3.13.0
+        version: 3.13.0(ws@8.23.2)
       motion:
         specifier: ^12
         version: 12.43.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -35,6 +35,9 @@ importers:
       three:
         specifier: ^0.180.0
         version: 0.180.0
+      ws:
+        specifier: ^8.23.2
+        version: 8.23.2
       zod:
         specifier: ^4
         version: 4.6.7
@@ -1280,6 +1283,18 @@ packages:
     resolution: {integrity: sha512-r6lPcBGxZXlIcymEu7InxDMhdW0KDxpLgoFLcguasxCaJ/SOIZwINatK9KY/tf+ZrlywOKU0UDj3ATXUBfxJXA==}
     engines: {node: '>=8'}
 
+  ws@8.23.2:
+    resolution: {integrity: sha512-k8Zc7HsqpROHbKpQHKLrwhmxCjtQjinQaM0+9KTmMvwl+kKvLKS3DZWvJYcBVcc1bRX0lo9T0zgVwmmclQ9V7g==}
+    engines: {node: '>=10.0.0'}
+    peerDependencies:
+      bufferutil: ^4.0.1
+      utf-8-validate: '>=5.0.2'
+    peerDependenciesMeta:
+      bufferutil:
+        optional: true
+      utf-8-validate:
+        optional: true
+
   xdg-app-paths@5.1.0:
     resolution: {integrity: sha512-RAQ3WkPf4KTU1A8RtFx3gWywzVKe00tfOPFfl2NDGqbIFENQO4kqAJp7mhQjNj/33W5x5hiWWUdyfPq/5SU3QA==}
     engines: {node: '>=6'}
@@ -1713,9 +1728,11 @@ snapshots:
     dependencies:
       execa: 5.1.1
 
-  '@vercel/functions@3.13.0':
+  '@vercel/functions@3.13.0(ws@8.23.2)':
     dependencies:
       '@vercel/oidc': 5.1.0
+    optionalDependencies:
+      ws: 8.23.2
 
   '@vercel/oidc@5.1.0':
     dependencies:
@@ -2237,6 +2254,8 @@ snapshots:
       ansi-styles: 4.3.0
       string-width: 4.2.3
       strip-ansi: 6.0.1
+
+  ws@8.23.2: {}
 
   xdg-app-paths@5.1.0:
     dependencies:
