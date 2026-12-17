@@ -35,6 +35,7 @@ function requireRule(ok:unknown,message:string){if(!ok)throw Error(message)}
 export function act(r:Room,id:string,c:Cmd,now:number){
  const list=r.players
  let p=list.find(v=>v.id===id)
+ const beforeEnd=r.end
  if(r.start && !r.end && now>=r.start+r.duration*1000)r.end=r.start+r.duration*1000
  if(c.type==='join'&&!p){
  requireRule(!r.start&&!r.locked&&list.length<10&&r.mode!==3,'Room full, locked or playing')
@@ -43,6 +44,15 @@ export function act(r:Room,id:string,c:Cmd,now:number){
  list.push(p)
  }
  if(!p)throw Error('Join the room again')
+ if(c.type==='sync'){
+ const host=list.find(v=>v.id===r.host)
+ const needsHost=!host||now-host.seen>30000
+ if(now-p.seen<9000&&!needsHost&&beforeEnd===r.end)return
+ p.seen=now
+ if(needsHost)r.host=list.find(v=>now-v.seen<30000)?.id??id
+ r.rev++
+ return
+ }
  if(c.seq<p.seq || c.seq===p.seq&&c.type!=='join')return
  p.seq=c.seq;p.seen=now
  const host=list.find(v=>v.id===r.host)

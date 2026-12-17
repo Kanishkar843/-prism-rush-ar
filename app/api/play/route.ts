@@ -13,6 +13,11 @@ async function read(code:string){
  if(!row)throw Error('Room expired or missing')
  return row.body as Room
 }
+async function save(code:string,state:Room,revision:number){
+ const sql=db()
+ const rows=await sql`update rush_rooms set body=${JSON.stringify(state)}::jsonb,rev=${state.rev},expires=now()+interval '2 hours' where code=${code} and rev=${revision} and expires>now() returning rev`
+ return rows.length>0
+}
 export async function POST(req:Request){
  if(req.headers.get('origin')!==new URL(req.url).origin||!req.headers.get('content-type')?.startsWith('application/json'))return new Response(null,{status:403})
  const {key,id}=identity(req)
@@ -32,8 +37,7 @@ export async function POST(req:Request){
  const rev=state.rev
  act(state,id,c,Date.now())
  if(rev===state.rev)return reply(state)
- const rows=await sql`update rush_rooms set body=${JSON.stringify(state)}::jsonb,rev=${state.rev},expires=now()+interval '2 hours' where code=${code} and rev=${rev} returning rev`
- if(rows.length)return reply(state)
+ if(await save(code,state,rev))return reply(state)
  }
  throw Error('Room busy, retry')
  }catch(e){return Response.json({error:e instanceof Error&&e.message.length<60?e.message:'Could not process move'},{status:400})}
@@ -42,16 +46,25 @@ export async function GET(req:Request){
  const url=new URL(req.url)
  if(req.headers.get('origin')!==url.origin||req.headers.get('upgrade')!=='websocket')return new Response(null,{status:403})
  const code=url.searchParams.get('code')||''
+ if(!/^[A-F0-9]{6}$/.test(code))return new Response(null,{status:400})
  const {id}=identity(req)
  return upgradeWebSocket(ws=>{
- let rev=-1
+ let rev=-1,timer:ReturnType<typeof setTimeout>
+ const sync=command.parse({type:'sync',seq:1})
+ ws.on('close',()=>clearTimeout(timer))
  async function send(){
  if(ws.readyState!==1)return
  try{
  const state=await read(code)
  if(!state.players.some(p=>p.id===id))return ws.close()
+ const original=state.rev
+ act(state,id,sync,Date.now())
+ if(state.rev!==original&&!(await save(code,state,original))){
+ timer=setTimeout(send,350)
+ return
+ }
  if(state.rev!==rev){ws.send(JSON.stringify({state,code,id,time:Date.now()}));rev=state.rev}
- setTimeout(send,600)
+ timer=setTimeout(send,state.start&&!state.end?650:1600)
  }catch{ws.close()}
  }
  void send()

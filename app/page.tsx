@@ -13,6 +13,8 @@ export default function Game(){
  const [camera,show]=useState(false),[connected,status]=useState(false)
  const video=useRef<HTMLVideoElement>(null),audio=useRef<AudioContext|null>(null)
  const offset=useRef(0),seq=useRef(0),current=useRef<Session|null>(null)
+ const sendRef=useRef<typeof send | null>(null)
+ const [latency,setLatency]=useState<number|null>(null)
  const r=session?.state,p=r?.players.find(v=>v.id===session?.id)
  const host=r?.host===session?.id
  const [sensitivity,setSensitivity]=useState(1)
@@ -31,6 +33,7 @@ export default function Game(){
  async function send(type:string,target='',x=0,y=0){
  const before=current.current
  const number=seq.current=Math.max(Date.now(),seq.current+1)
+ const started=Date.now()
  if(type!=='sync'){tone(type==='pulse'?300+device*60:650);say('')}
  try{
  const res=await fetch('/api/play',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type,target,x,y,seq:number,name:name.trim()||'Pilot',mode,duration,gear:device,second:(device+1)%8,power,code:before?.code||code||undefined})})
@@ -39,28 +42,46 @@ export default function Game(){
  if(type==='leave'){exit();return}
  if(before&&!current.current)return
  accept(data)
+ const elapsed=Date.now()-started
+ offset.current=data.time-started-elapsed/2
+ setLatency(elapsed)
  if(type==='create'||type==='join')localStorage.nickname=name
  }catch(e){say(e instanceof Error?e.message:'Connection interrupted')}
  }
+ sendRef.current=send
  function exit(){current.current=null;set(null);show(false);sessionStorage.removeItem('room');history.replaceState({},'','/')}
  useEffect(()=>{
  nick(localStorage.nickname||'');record(Number(localStorage.best||0))
  const invite=new URLSearchParams(location.search).get('room')
  if(invite){enter(invite);choose(0)}
- else if(sessionStorage.room){enter(sessionStorage.room);choose(0)}
+ else if(/^[A-F0-9]{6}$/.test(sessionStorage.room||'')){
+ const code=sessionStorage.room
+ enter(code);choose(0)
+ const seqNumber=seq.current=Date.now()
+ void fetch('/api/play',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'sync',code,seq:seqNumber})})
+ .then(async res=>{if(res.ok&&!current.current&&sessionStorage.room===code)accept(await res.json())})
+ .catch(()=>{})
+ }
  },[])
  useEffect(()=>{
  if(!session)return
- let alive=true,ws:WebSocket,timer:number,delay=1000
+ let alive=true,ws:WebSocket,timer:number,poll:number,delay=1000,live=false
+ status(false)
  QRCode.toDataURL(link).then(qr)
  function connect(){
  ws=new WebSocket(location.origin.replace('http','ws')+'/api/play?code='+session!.code)
- ws.onmessage=e=>{if(alive){accept(JSON.parse(e.data));status(true);delay=1000}}
- ws.onclose=()=>{if(alive){status(false);timer=window.setTimeout(connect,delay);delay=Math.min(15000,delay*2)}}
+ ws.onmessage=e=>{if(alive){accept(JSON.parse(e.data));if(!live){live=true;schedule()}status(true);delay=1000}}
+ ws.onclose=()=>{if(alive){live=false;status(false);schedule();timer=window.setTimeout(connect,delay);delay=Math.min(15000,delay*2)}}
  }
+ function schedule(){
+ clearTimeout(poll)
+ poll=window.setTimeout(async()=>{if(!document.hidden)await sendRef.current?.('sync');if(alive)schedule()},live?12000:2000)
+ }
+ function resume(){if(!document.hidden)void sendRef.current?.('sync')}
  connect()
- const poll=setInterval(()=>{if(!document.hidden)void send('sync')},connected?8000:2000)
- return ()=>{alive=false;clearTimeout(timer);clearInterval(poll);ws.close()}
+ schedule()
+ document.addEventListener('visibilitychange',resume)
+ return ()=>{alive=false;clearTimeout(timer);clearTimeout(poll);document.removeEventListener('visibilitychange',resume);ws.close()}
  },[session?.code])
  useEffect(()=>{
  if(!r?.start||r.end)return
@@ -100,7 +121,7 @@ export default function Game(){
  <button className="go" onClick={()=>send('create')}>{mode===3?'Start solo challenge':'Create private room'}</button>
  <div className="row"><input aria-label="Invitation code" placeholder="Room code" value={code} maxLength={6} onChange={e=>enter(e.target.value.toUpperCase())}/><button disabled={code.length!==6} onClick={()=>send('join')}>Join room</button></div>
  <p>Solo best · {best} points</p></section>:p&&session?<>
- <div className="row"><h2>{modes[r.mode]}</h2><small>{connected?'Live':'Syncing'} · {session.code}</small></div>
+ <div className="row"><h2>{modes[r.mode]}</h2><small>{connected?'Live':'Syncing'} · {session.code}{latency===null?'':' · '+latency+' ms'}</small></div>
  {!r.start?<section>
  {r.mode!==3&&<><div className="row">{image&&<img src={image} width="110" alt="Room invitation"/>}<button onClick={async()=>{try{if(navigator.share)await navigator.share({url:link});else{await navigator.clipboard.writeText(link);say('Link copied')}}catch{say(link)}}}>Share invitation</button></div>
  {r.players.map(v=><div className="row" key={v.id}><span>{v.team?'◆':'●'} {v.name} {v.id===r.host?'· host':''}</span>{v.ready?'Ready':'Waiting'}{host&&v.id!==p.id&&<button onClick={()=>send('kick',v.id)}>Remove</button>}</div>)}
