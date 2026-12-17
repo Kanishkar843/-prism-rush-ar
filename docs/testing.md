@@ -1,0 +1,2 @@
+# Test layers
+pnpm test runs reducer tests. node smoke.mjs ORIGIN opens independent cookie jars and races admission. node socket.mjs ORIGIN waits for a room message. BASE_URL selects the Playwright origin and CHROME_PATH optionally selects Chrome. pnpm e2e uses fake camera input and captures docs/play.png. Run these against an isolated environment where possible. The simulation does not establish physical usability.

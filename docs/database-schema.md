@@ -1,0 +1,2 @@
+# PostgreSQL
+Run node --env-file=.env.local apply.mjs against a dedicated Neon database. rush_rooms has a code primary key, revision, JSONB simulation and indexed expiry. The server owner can access it with RLS enabled. Never grant clients a database connection. Updates require the observed revision and retry conflicts. New room creation sweeps expired rows. Persistent profile and leaderboard tables are outstanding.

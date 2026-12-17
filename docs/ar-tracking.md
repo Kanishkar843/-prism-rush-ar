@@ -1,0 +1,2 @@
+# Overlay
+getUserMedia requests video only. Video is displayed in a muted inline element behind touch targets. End and leave release tracks. Heading changes offset the screen layout relative to calibration. Contact submissions use arena coordinates. The server checks virtual collision bounds but cannot establish that a human tapped the screen. No person identification or shared world alignment is inferred.

@@ -1,0 +1,2 @@
+# Open work
+No verified physical-device support, immersive WebXR, marker detection, built-in QR scanning, account sync, durable rewards, global ranking, advanced boss AI, automatic offline installation, full tutorial or full accessibility panel. Limited visual and audio feedback. Session storage remembers invitation codes. Host migration after a disconnect requires another action. No production abuse testing or independent security audit. Low latency and full ten-device matches remain unverified.

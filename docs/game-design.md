@@ -1,0 +1,2 @@
+# Rules
+Prism Clash rewards individual hits. Chroma League combines teammates’ scores. Relay Control accepts the first successful contact per four-second interval. Team symbols are circle and diamond. Matches finish at 20 points or the selected duration. Orbit Break uses three procedural targets and awards a higher multiplier every four consecutive contacts. A miss breaks the combo unless locked. Every eight contacts advances the displayed wave. Wave titles currently label milestones, not distinct boss fights.

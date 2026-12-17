@@ -1,0 +1,2 @@
+# Deployment
+Link with vercel link, supply server-only DATABASE_URL for each environment, apply schema.sql and run pnpm build. Use vercel deploy for a preview on an existing project. Check manifest.webmanifest with vercel curl, then deploy with vercel --prod. Run smoke.mjs and socket.mjs with the HTTPS origin argument. The initial project deployment may go directly to production. Git pushes and CLI releases are independent.

@@ -1,0 +1,2 @@
+# Phone checks
+On Android Chrome and iPhone Safari, stand still with a clear area and test portrait and landscape. Deny camera and motion independently, then grant them and recenter. Check camera indicators on exit. Repeat with 10 devices on separate networks, switching host and backgrounding guests. Record battery, frame pacing, time to recover and final score agreement. These checks are pending.
