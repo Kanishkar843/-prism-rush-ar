@@ -2,6 +2,8 @@
 import {useEffect,useRef,useState} from 'react'
 import {modes,gear,powers,bosses,targets,type Room} from '../engine'
 import QRCode from 'qrcode'
+import Prism from './Prism'
+import {useTilt} from './useTilt'
 type Session={code:string,id:string,state:Room,time:number}
 export default function Game(){
  const [session,set]=useState<Session|null>(null)
@@ -13,6 +15,7 @@ export default function Game(){
  const offset=useRef(0),seq=useRef(0),current=useRef<Session|null>(null)
  const r=session?.state,p=r?.players.find(v=>v.id===session?.id)
  const host=r?.host===session?.id
+ const tilt=useTilt(!!r?.start&&!r.end)
  const link=session?location.origin+'/?room='+session.code:''
  function tone(f:number){
  if(!sound||!window.AudioContext)return
@@ -85,7 +88,7 @@ export default function Game(){
  <header><strong>◭ PRISM <i>RUSH</i> / AR</strong><button onClick={()=>mute(!sound)}>{sound?'Sound on':'Muted'}</button></header>
  {msg&&<p role="alert">{msg}</p>}
  {!r?<section>
- <div className="crystal"><b>◇</b></div>
+ <div className="crystal"><Prism index={device}/></div>
  <small>STATIONARY LIGHT SPORT · 1–10</small>
  <h1>Choose your arena</h1>
  <div className="modes">{modes.map((m,i)=><button key={m} aria-pressed={mode===i} onClick={()=>choose(i)}>{m}<small>{['Free for all','5 vs 5','Capture nodes','Solo waves'][i]}</small></button>)}</div>
@@ -104,6 +107,7 @@ export default function Game(){
  {r.mode!==0&&<button onClick={()=>send('team')}>Switch team</button>}</>}
  <p>Stay still in a clear area. Tap virtual {r.mode===2?'nodes once per four seconds':r.mode===3?'crystals to build a combo':'opposing emblems to tag them'}. Camera images stay on this device. No physical tracking.</p>
  <button onClick={()=>show(!camera)}>{camera?'Stop camera':'Enable camera overlay'}</button>
+ <button onClick={tilt.toggle}>{tilt.active?'Disable motion':'Enable motion'}</button>
  <button onClick={()=>send('ready')}>{p.ready?'Unready':'Ready up'}</button>
  {host&&<button className="go" onClick={()=>send('start')}>Launch match</button>}</section>:r.end?<section><h1>{r.mode===3?'Run complete':r.mode===0?sorted.filter(v=>v.score===sorted[0].score).map(v=>v.name).join(' + ')+' on top':r.teams[0]===r.teams[1]?'Draw':r.teams[0]>r.teams[1]?'● wins':'◆ wins'}</h1>
  {sorted.map(v=><p key={v.id}>{v.name} · {v.score} pts · {Math.round(100*v.hits/(v.shots||1))}% accuracy</p>)}
@@ -114,10 +118,11 @@ export default function Game(){
  {now<r.start||now<p.until?<h1>{now<r.start?Math.min(3,Math.ceil((r.start-now)/1000)):'Restoring shield'}</h1>:targets(r,now).map(t=>{
  const v=r.players.find(a=>a.id===t.id)
  if(v&&(v.id===p.id||r.mode!==0&&v.team===p.team))return null
- return <button key={t.id} className="orb" style={{left:t.x+'%',top:t.y+'%',color:v?.team?'#ff9055':'#5affdf'}} onClick={e=>{e.stopPropagation();send('pulse',t.id,t.x,t.y)}}>{v?.name??(r.mode===2?'Relay':t.id)}</button>
+ return <button key={t.id} className="orb" style={{left:(t.x+tilt.shift)+'%',top:t.y+'%',color:v?.team?'#ff9055':'#5affdf'}} onClick={e=>{e.stopPropagation();send('pulse',t.id,t.x,t.y)}}>{v?.name??(r.mode===2?'Relay':t.id)}</button>
  })}
  </div>
  <div className="row"><button onClick={()=>send('switch')}>{gear[p.gear]} ⇄</button><button disabled={now<p.cool} onClick={()=>send('power')}>{powers[p.power]} {p.cool>now?Math.ceil((p.cool-now)/1000):''}</button></div>
+ {tilt.active&&<button onClick={tilt.recenter}>Recenter</button>}
  {r.mode===3&&<small>Wave {r.boss+1} · {bosses[r.boss%5]}</small>}</>}
  <button onClick={()=>send('leave')}>Leave room</button></>:<button onClick={exit}>Return to menu</button>}
  </main>
