@@ -1,11 +1,13 @@
 'use client'
 import {useEffect,useRef,useState} from 'react'
-import {modes,gear,powers,bosses,targets,type Room} from '../engine'
+import {modes,gear,powers,targets,type Room} from '../engine'
+import {encounters} from '../encounters'
 import QRCode from 'qrcode'
 import Prism from './Prism'
 import {useTilt} from './useTilt'
 import {useCamera} from './useCamera'
 import {InviteScanner} from './InviteScanner'
+import {PlatformControls} from './PlatformControls'
 type Session={code:string,id:string,state:Room,time:number}
 export default function Game(){
  const [session,set]=useState<Session|null>(null)
@@ -102,7 +104,8 @@ export default function Game(){
  },[r?.end])
  const remaining=r?Math.max(0,Math.ceil((r.start+r.duration*1000-now)/1000)):0
  const sorted=r?[...r.players].sort((a,b)=>b.score-a.score):[]
- return <main>
+ const encounter=encounters[(r?.boss??0)%encounters.length]
+ return <main className={r?.start&&!r.end?'active-arena':undefined}>
  <header><strong>◭ PRISM <i>RUSH</i> / AR</strong><button onClick={()=>mute(!sound)}>{sound?'Sound on':'Muted'}</button></header>
  {msg&&<p role="alert">{msg}</p>}
  {!r?<section>
@@ -140,13 +143,14 @@ export default function Game(){
  {now<r.start||now<p.until?<h1>{now<r.start?Math.min(3,Math.ceil((r.start-now)/1000)):'Restoring shield'}</h1>:targets(r,now).map(t=>{
  const v=r.players.find(a=>a.id===t.id)
  if(v&&(v.id===p.id||r.mode!==0&&v.team===p.team))return null
- return <button key={t.id} className="orb" style={{left:(t.x+tilt.aim.x)+'%',top:(t.y+tilt.aim.y)+'%',rotate:tilt.aim.roll+'rad',color:v?.team?'#ff9055':'#5affdf'}} onClick={e=>{e.stopPropagation();send('pulse',t.id,t.x,t.y)}}>{v?.name??(r.mode===2?'Relay':t.id)}</button>
+ return <button key={t.id} className="orb" aria-disabled={!t.open} style={{left:(t.x+tilt.aim.x)+'%',top:(t.y+tilt.aim.y)+'%',rotate:tilt.aim.roll+'rad',color:r.mode===3?encounter.color:v?.team?'#ff9055':'#5affdf',opacity:t.open?1:.45}} onClick={e=>{e.stopPropagation();if(t.open)send('pulse',t.id,t.x,t.y)}}>{v?.name??(r.mode===2?'Relay':t.open?t.id:'Shielded')}</button>
  })}
  </div>
  {camera&&feed.status!=='Camera active'&&<div className="row"><small>{feed.status}</small><button onClick={feed.restart}>Retry camera</button></div>}
  <div className="row"><button onClick={()=>send('switch')}>{gear[p.gear]} ⇄</button><button disabled={now<p.cool} onClick={()=>send('power')}>{powers[p.power]} {p.cool>now?Math.ceil((p.cool-now)/1000):''}</button></div>
  {tilt.active&&<><button onClick={tilt.recenter}>Recenter</button><small>{tilt.quality}</small></>}
- {r.mode===3&&<small>Wave {r.boss+1} · {bosses[r.boss%5]}</small>}</>}
+ {r.mode===3&&<div className="row"><div><small>Wave {r.boss+1} · {encounter.name}</small><small>{encounter.cue}</small></div><progress aria-label="Boss shield remaining" max={encounter.hits} value={encounter.hits-(r.bossHits??0)}/></div>}</>}
  <button onClick={()=>send('leave')}>Leave room</button></>:<button onClick={exit}>Return to menu</button>}
+ <PlatformControls playing={!!r?.start&&!r.end}/>
  </main>
 }
