@@ -34,3 +34,14 @@ Baseline audited at cd9910e. The checkout matched origin/main and contained 13 n
 8. Split menus, lobby, HUD and results into independently responsive screens.
 9. Add versioned profile and award migrations, then implement optional registration and deletion.
 10. Add audio controls, PWA lifecycle, install verification and isolated bounded performance reporting.
+
+## Continuation evidence
+
+| Requirement | Status | Evidence |
+|---|---|---|
+| Orientation calibration and smoothing | PARTIAL | Quaternion math and controls shipped. Hardware tracking and interruption remain unverified |
+| Invitation QR scanner and camera fallback | PARTIAL | Worker and privacy flow shipped. Chromium tested permission denial and fallback. Printed-code decoding on a phone remains unverified |
+| Five solo encounters | PARTIAL | Distinct two-stage mechanics and rewards, with behavior tests. Individual 3D models, audio identities and practice remain open |
+| Ten simultaneous sockets | COMPLETE | Production harness tested capacity, 5v5, room isolation, host loss and reconnect |
+| Install and offline | PARTIAL | Worker and offline recovery page shipped. Install and offline gameplay remain unverified or missing |
+| Performance | PARTIAL | One fanout measured across ten clients. No query instrumentation or hardware profiling |
