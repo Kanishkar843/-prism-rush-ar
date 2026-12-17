@@ -1,0 +1,2 @@
+# Product contract
+A player can enter as a guest, use a clear stationary play area, start a timed solo run and earn a personal record without granting permissions. Two to ten guests may share a private code. Five seats per side in team modes. Server decisions determine tags and standings. Never send images, sensor data or identification of real people. Release requires independent browser sessions, device tests and production verification.

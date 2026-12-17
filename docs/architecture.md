@@ -1,0 +1,2 @@
+# Boundaries
+The browser draws the arena from elapsed server time. It submits normalized contact coordinates and sequence numbers. A pure reducer validates commands against a versioned room. Redis compare-and-set is the commit point. WebSockets deliver projections, with HTTP snapshots as recovery. Guest statistics are local. Persistent competitive rewards require a trusted server writer and PostgreSQL. A virtual intersection cannot establish the authenticity of a camera observation.
