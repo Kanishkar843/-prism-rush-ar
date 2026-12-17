@@ -1,0 +1,35 @@
+{
+  "name": "prism-rush-ar",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "test": "vitest run",
+    "e2e": "playwright test"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "^1.2.2",
+    "@upstash/redis": "^1",
+    "@vercel/functions": "^3.10.0",
+    "motion": "^12",
+    "next": "^16.5.1",
+    "qrcode": "^1.5.4",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "three": "^0.180.0",
+    "zod": "^4",
+    "zustand": "^5"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.55",
+    "@tailwindcss/postcss": "^4",
+    "@types/node": "^22",
+    "@types/qrcode": "^1",
+    "@types/react": "^19",
+    "@types/three": "^0.180",
+    "tailwindcss": "^4",
+    "typescript": "^5.9",
+    "vitest": "^4"
+  }
+}
