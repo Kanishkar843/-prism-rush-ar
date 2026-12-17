@@ -36,13 +36,13 @@ export default function Game(){
  if(current.current?.code===s.code&&current.current.state.rev>s.state.rev)return
  offset.current=s.time-Date.now();current.current=s;set(s);sessionStorage.room=s.code
  }
- async function send(type:string,target='',x=0,y=0){
+ async function send(type:string,target='',x=0,y=0,aimAt?:number){
  const before=current.current
  const number=seq.current=Math.max(Date.now(),seq.current+1)
  const started=Date.now()
  if(type!=='sync'){tone(type==='pulse'?300+device*60:650);say('')}
  try{
- const res=await fetch('/api/play',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type,target,x,y,seq:number,name:name.trim()||'Pilot',mode,duration,gear:device,second:(device+1)%8,power,code:before?.code||code||undefined})})
+ const res=await fetch('/api/play',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type,target,x,y,aimAt,seq:number,name:name.trim()||'Pilot',mode,duration,gear:device,second:(device+1)%8,power,code:before?.code||code||undefined})})
  const data=await res.json()
  if(!res.ok)throw Error(data.error)
  if(type==='leave'){exit();return}
@@ -143,7 +143,7 @@ export default function Game(){
  {now<r.start||now<p.until?<h1>{now<r.start?Math.min(3,Math.ceil((r.start-now)/1000)):'Restoring shield'}</h1>:targets(r,now).map(t=>{
  const v=r.players.find(a=>a.id===t.id)
  if(v&&(v.id===p.id||r.mode!==0&&v.team===p.team))return null
- return <button key={t.id} className="orb" aria-disabled={!t.open} style={{left:(t.x+tilt.aim.x)+'%',top:(t.y+tilt.aim.y)+'%',rotate:tilt.aim.roll+'rad',color:r.mode===3?encounter.color:v?.team?'#ff9055':'#5affdf',opacity:t.open?1:.45}} onClick={e=>{e.stopPropagation();if(t.open)send('pulse',t.id,t.x,t.y)}}>{v?.name??(r.mode===2?'Relay':t.open?t.id:'Shielded')}</button>
+ return <button key={t.id} className="orb" aria-disabled={!t.open} style={{left:(t.x+tilt.aim.x)+'%',top:(t.y+tilt.aim.y)+'%',rotate:tilt.aim.roll+'rad',color:r.mode===3?encounter.color:v?.team?'#ff9055':'#5affdf',opacity:t.open?1:.45}} onClick={e=>{e.stopPropagation();if(t.open)send('pulse',t.id,t.x,t.y,now)}}>{v?.name??(r.mode===2?'Relay':t.open?t.id:'Shielded')}</button>
  })}
  </div>
  {camera&&feed.status!=='Camera active'&&<div className="row"><small>{feed.status}</small><button onClick={feed.restart}>Retry camera</button></div>}

@@ -9,7 +9,8 @@ export const command=z.object({
  mode:z.number().int().min(0).max(3).default(0), duration:z.number().int().min(30).max(300).default(60),
  limit:z.number().int().min(5).max(100).default(20), gear:z.number().int().min(0).max(7).default(0),
  second:z.number().int().min(0).max(7).default(1),power:z.number().int().min(0).max(9).default(0),
- target:z.string().max(40).default(''),seq:z.number().int().positive(),x:z.number().min(0).max(100).default(0),y:z.number().min(0).max(100).default(0)
+ target:z.string().max(40).default(''),seq:z.number().int().positive(),x:z.number().min(0).max(100).default(0),y:z.number().min(0).max(100).default(0),
+ aimAt:z.number().int().nonnegative().optional()
 })
 export type Cmd=z.infer<typeof command>
 export function pilot(id:string,c:Cmd,team:number,now:number){
@@ -93,13 +94,17 @@ export function act(r:Room,id:string,c:Cmd,now:number){
  p.shots++;p.next=now+180+25*p.gear
  const boosted=p.active>now
  if(!(boosted&&p.power===4)&&!--p.energy){p.energy=8;p.next=now+1200+90*p.gear}
- const target=targets(r,now).find(v=>v.id===c.target)
+ // Validate against a bounded past projection while keeping cooldowns and
+ // match authority on server time. Never rewind across a new encounter.
+ const earliest=Math.max(r.start,r.mode===3?r.bossSince||0:0,now-850)
+ const sampled=Math.min(now,Math.max(earliest,c.aimAt??now))
+ const target=targets(r,sampled).find(v=>v.id===c.target)
  const rival=list.find(v=>v.id===c.target)
  const node=Math.floor((now-r.start)/4000)
  let hit=target?.open&&Math.hypot(target.x-c.x,target.y-c.y)<target.radius+(boosted&&p.power===6?7:0)
- if(r.mode===2){hit=hit&&node!==r.node;if(hit)r.node=node}
+ if(r.mode===2){hit=hit&&node===Math.floor((sampled-r.start)/4000)&&node!==r.node;if(hit)r.node=node}
  if(rival){
- hit=hit&&rival!==p&&(!r.mode||rival.team!==p.team)
+ hit=hit&&rival!==p&&rival.until<=now&&(!r.mode||rival.team!==p.team)
  if(hit&&rival.active>now&&[0,3,8].includes(rival.power)){if(rival.power===8)p.next=now+1500;hit=false}
  if(hit&&!--rival.hp){rival.hp=3;rival.until=now+3000}
  }
