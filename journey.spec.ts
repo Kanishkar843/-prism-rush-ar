@@ -15,11 +15,11 @@ test('guest plays Orbit Break with a synthetic camera',async({page})=>{
  await page.locator('.orb').first().dispatchEvent('click')
  await expect(page.getByText(/1 pts/)).toBeVisible()
  console.log('Live status:',await page.locator('.row small').first().innerText())
+ await page.screenshot({path:process.env.PRISM_SCREENSHOT||'test-results/orbit-break.png'})
  await page.reload()
  await expect(page.getByText(/1 pts/)).toBeVisible({timeout:12000})
- await page.screenshot({path:'docs/play.png'})
  await page.getByText('Leave room').click()
- await expect(page.getByText('Start solo challenge')).toBeVisible()
+ await expect(page.getByRole('heading',{name:'Choose your arena'})).toBeVisible()
 })
 
 test('camera denial preserves touch play and scanner recovery',async({page})=>{
