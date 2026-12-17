@@ -31,7 +31,7 @@ await wait(game.state.start-game.time+200)
 const rival=game.state.players.findIndex(p=>p.team!==game.state.players[0].team)
 const phase=rival*2.399
 const a=.2*.75+phase
-const shot={target:game.state.players[rival].id,x:50+34*Math.sin(a*.87+phase),y:48+28*Math.cos(a*(1+rival%3*.15)+phase),seq:6}
+const shot={target:game.state.players[rival].id,x:50+34*Math.sin(a*.87+phase),y:48+28*Math.cos(a*(1+rival%3*.15)+phase),aimAt:game.state.start+200,seq:6}
 const scored=await members[0]('pulse',code,shot)
 assert.equal(scored.state.teams[0],1)
 const repeated=await members[0]('pulse',code,shot)
