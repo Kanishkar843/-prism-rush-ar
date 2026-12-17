@@ -1,0 +1,1 @@
+export default function manifest(){return {name:'Prism Rush AR',short_name:'Prism',start_url:'/',display:'standalone',background_color:'#090f15',theme_color:'#090f15',icons:[{src:'/prism.svg',sizes:'any',type:'image/svg+xml'}]}}

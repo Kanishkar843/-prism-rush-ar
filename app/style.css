@@ -1,0 +1,23 @@
+@import "tailwindcss";
+body{background:#090f15;color:#ecf4fa;font:16px system-ui;color-scheme:dark}
+main{max-width:540px;margin:auto;padding:18px 18px 40px}
+header,.row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0}
+header{letter-spacing:2px;border-bottom:1px solid #2e424c;padding-bottom:12px}
+i,small{color:#68efd7}small{display:block;font-size:12px;letter-spacing:1px}
+h1{font-size:28px;font-weight:800;margin:6px 0 18px}h2{font-size:20px;font-weight:700}
+.crystal{height:132px;display:grid;place-items:center;background:radial-gradient(ellipse,#16434b,transparent 68%);overflow:hidden}
+.crystal b{font-size:85px;line-height:1;color:#82fff2;text-shadow:10px 0 #ef7e45,-8px 0 #317c97;animation:float 4s infinite alternate}
+@keyframes float{to{transform:rotateY(45deg) rotate(22deg)}}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+button,input,select{background:#192832;border:1px solid #304953;border-radius:12px;padding:12px;max-width:100%;min-width:0;font-weight:600;color:white;font-size:15px;cursor:pointer}
+button[aria-pressed=true]{background:#133b39;border-color:#65edd0}
+button:disabled{opacity:.55}button:active{transform:scale(.97)}
+label{display:block;color:#a6bbc5;margin:12px 0;font-size:13px;min-width:0;flex:1}
+input,select{width:100%;display:block;margin-top:5px}
+.row label{margin:0}.row input{flex:1}.go{width:100%;background:#66f4ce;color:#062621;margin:12px 0;font-size:17px}
+p{color:#aec4ce;line-height:1.55;margin:16px 0}p[role=alert]{color:#ffa679}
+.field{position:relative;height:56dvh;min-height:220px;overflow:hidden;border-radius:20px;background:radial-gradient(ellipse,#254658,#101d29);display:grid;place-items:center;touch-action:manipulation}
+video{position:absolute;width:100%;height:100%;object-fit:cover}
+.orb{position:absolute;translate:-50% -50%;border-radius:50%;width:66px;height:66px;border:2px solid currentColor;box-shadow:0 0 22px currentColor,inset 0 0 15px currentColor;background:#112430da;padding:3px;font-size:12px;overflow:hidden;text-overflow:ellipsis}
+.field h1{z-index:1}section>button{margin:4px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}

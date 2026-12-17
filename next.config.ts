@@ -1,0 +1,1 @@
+export default {async headers(){return [{source:'/:path*',headers:[{key:'Permissions-Policy',value:'camera=(self), microphone=()'},{key:'X-Frame-Options',value:'DENY'},{key:'Referrer-Policy',value:'no-referrer'}]}]}}
