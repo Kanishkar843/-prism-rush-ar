@@ -1,8 +1,8 @@
 import {z} from 'zod'
+import { encounters, encounterTargets } from './encounters'
 export const modes=['Prism Clash','Chroma League','Relay Control','Orbit Break'] as const
 export const gear=['Aurora Pulse','Helix Stream','Nova Arc','Prism Echo','Solar Bloom','Orbit Spark','Flux Ribbon','Photon Drift']
 export const powers=['Bubble','Recharge','Double points','Decoy','Regenerate','Team shield','Slow field','Combo lock','Reflect','Shared charge']
-export const bosses=['Halo Crown','Binary Reef','Sun Kite','Phase Bloom','Null Spiral']
 export const command=z.object({
  type:z.enum(['create','join','sync','leave','kick','lock','team','ready','start','pulse','power','switch','rematch']),
  code:z.string().regex(/^[A-F0-9]{6}$/).optional(), name:z.string().trim().min(1).max(16).regex(/^[\p{L}\p{N} _-]+$/u).default('Pilot'),
@@ -17,10 +17,11 @@ export function pilot(id:string,c:Cmd,team:number,now:number){
 }
 export type Pilot=ReturnType<typeof pilot>
 export function room(id:string,c:Cmd,now:number){
- return {host:id,players:[pilot(id,c,0,now)],mode:c.mode,duration:c.duration,limit:c.limit,locked:false,start:0,end:0,round:1,rev:0,teams:[0,0],node:-1,boss:0}
+ return {host:id,players:[pilot(id,c,0,now)],mode:c.mode,duration:c.duration,limit:c.limit,locked:false,start:0,end:0,round:1,rev:0,teams:[0,0],node:-1,boss:0,bossHits:0,bossSince:0}
 }
 export type Room=ReturnType<typeof room>
 export function targets(r:Room,now:number){
+ if(r.mode===3)return encounterTargets(r.boss%encounters.length,r.bossHits??0,Math.max(0,now-(r.bossSince||r.start))/1000,r.round)
  const t=(now-r.start)/1000
  const node=Math.floor(t/4)
  const list=r.mode===3?['orb','core','star']:r.mode===2?['node']:r.players.filter(p=>p.until<=now).map(p=>p.id)
@@ -28,7 +29,7 @@ export function targets(r:Room,now:number){
  const phase=i*2.399+(r.mode===2?node*3:0)
  const speed=r.mode===3?1+Math.min(2,t/40):.75
  const a=t*speed+phase
- return {id,x:50+34*Math.sin(a*.87+phase),y:48+28*Math.cos(a*(1+i%3*.15)+phase),i}
+ return {id,x:50+34*Math.sin(a*.87+phase),y:48+28*Math.cos(a*(1+i%3*.15)+phase),i,open:true,radius:14}
  })
 }
 function requireRule(ok:unknown,message:string){if(!ok)throw Error(message)}
@@ -75,7 +76,7 @@ export function act(r:Room,id:string,c:Cmd,now:number){
  requireRule(r.end,'Finish first')
  p.ready=false
  if(list.every(v=>!v.ready)){
- r.start=r.end=r.boss=0;r.round++;r.teams=[0,0];r.node=-1
+ r.start=r.end=r.boss=r.bossHits=r.bossSince=0;r.round++;r.teams=[0,0];r.node=-1
  r.players=list.map(v=>pilot(v.id,{...c,...v},v.team,v.seen))
  }
  }else if(['pulse','power','switch'].includes(c.type)){
@@ -95,7 +96,7 @@ export function act(r:Room,id:string,c:Cmd,now:number){
  const target=targets(r,now).find(v=>v.id===c.target)
  const rival=list.find(v=>v.id===c.target)
  const node=Math.floor((now-r.start)/4000)
- let hit=target&&Math.hypot(target.x-c.x,target.y-c.y)<(boosted&&p.power===6?21:14)
+ let hit=target?.open&&Math.hypot(target.x-c.x,target.y-c.y)<target.radius+(boosted&&p.power===6?7:0)
  if(r.mode===2){hit=hit&&node!==r.node;if(hit)r.node=node}
  if(rival){
  hit=hit&&rival!==p&&(!r.mode||rival.team!==p.team)
@@ -106,7 +107,15 @@ export function act(r:Room,id:string,c:Cmd,now:number){
  p.hits++;p.combo++
  const points=(boosted&&p.power===2?2:1)*(r.mode===3?Math.min(5,1+Math.floor(p.combo/4)):1)
  p.score+=points
- if(r.mode===3)r.boss=Math.floor(p.hits/8)
+ if(r.mode===3){
+ const encounter=encounters[r.boss%encounters.length]
+ r.bossHits=(r.bossHits??0)+1
+ if(r.bossHits>=encounter.hits){
+ p.score+=encounter.reward
+ r.boss++;r.bossHits=0;r.bossSince=now
+ if(r.boss===encounters.length)r.end=now
+ }
+ }
  if(r.mode===1||r.mode===2)r.teams[p.team]+=points
  if(r.mode!==3&&(r.mode===0?p.score:r.teams[p.team])>=r.limit)r.end=now
  }else if(!(boosted&&p.power===7))p.combo=0
